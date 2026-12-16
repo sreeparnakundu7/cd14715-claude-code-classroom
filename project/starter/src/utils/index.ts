@@ -8,6 +8,9 @@
 
 export { logger } from './logger.js';
 export { ReportGenerator } from './report-generator.js';
+export { withRetry, withTimeout, ReviewError, ErrorCodes, isReviewError, isRetryableError, formatError } from './error-handler.js';
+export { RateLimiter, withRateLimit, globalRateLimiter, DEFAULT_RATE_LIMITS } from './rate-limiter.js';
+export { buildSdkEnv, getFullSdkEnv } from './sdk-env.js';
 
 // TODO: Uncomment these exports after completing the implementations
 // export { RateLimiter, globalRateLimiter, withRateLimit } from './rate-limiter.js';
