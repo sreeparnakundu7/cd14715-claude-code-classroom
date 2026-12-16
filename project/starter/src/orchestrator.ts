@@ -137,7 +137,6 @@ export class CodeReviewOrchestrator {
 
   /** SDK options: model from env, MCP servers, subagents, Task tool, structured output. */
   private buildOptions(controller: AbortController): Options {
-    const permissionMode = readEnv('CLAUDE_PERMISSION_MODE') ?? 'bypassPermissions'; // non-interactive / CI
     const options: Record<string, unknown> = {
       model: this.model,
       cwd: this.projectRoot,
@@ -147,14 +146,11 @@ export class CodeReviewOrchestrator {
       // Task spawns subagents ('Agent' is its alias in newer Claude Code versions)
       allowedTools: ['Task', 'Agent', 'Skill', 'Read', 'Grep', 'Glob', ...GITHUB_READ_TOOLS, ...ESLINT_TOOLS],
       disallowedTools: ['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Bash'],
-      permissionMode,
+      permissionMode: 'default',
       maxTurns: this.maxTurns,
       abortController: controller,
       outputFormat: { type: 'json_schema', schema: getReviewReportJsonSchema() },
     };
-    if (permissionMode === 'bypassPermissions') {
-      options.allowDangerouslySkipPermissions = true; // required by newer SDK versions
-    }
     if (this.verbose) {
       options.stderr = (data: string) => process.stderr.write(`[claude] ${data}`);
     }

@@ -10,7 +10,7 @@
  * - GitHub MCP: https://github.com/github/github-mcp-server
  * - ESLint MCP: https://eslint.org/docs/latest/use/mcp
  *
- * Both servers are pre-installed in Vocareum (/usr/local/bin), so no npx download is needed.
+ * Both servers are started with `npx -y <package>`, so no local install is required.
  * Configs are built lazily so .env (dotenv) is loaded before GITHUB_TOKEN is read.
  * No secrets are hardcoded - the token comes only from the environment.
  */
@@ -26,32 +26,30 @@ function baseEnv(): Record<string, string> {
 
 /**
  * GitHub MCP Server
- * Uses pre-installed binary at /usr/local/bin/mcp-server-github
+ * Runs @modelcontextprotocol/server-github via npx (works on any machine).
  * Auth: the server expects GITHUB_PERSONAL_ACCESS_TOKEN -> mapped from our GITHUB_TOKEN
  */
 export function getGitHubMcpConfig(): McpServerConfig {
-  const token = process.env.GITHUB_TOKEN?.trim();
   return {
     type: 'stdio' as const,
-    command: '/usr/local/bin/mcp-server-github',
-    args: [],
+    command: 'npx',
+    args: ['-y', '@modelcontextprotocol/server-github'],
     env: {
       ...baseEnv(),
-      ...(token ? { GITHUB_PERSONAL_ACCESS_TOKEN: token } : {}),
+      GITHUB_PERSONAL_ACCESS_TOKEN: process.env.GITHUB_TOKEN || '',
     },
   };
 }
 
 /**
- * ESLint MCP Server (@eslint/mcp)
- * Uses pre-installed binary at /usr/local/bin/mcp
- * No authentication required.
+ * ESLint MCP Server
+ * Runs @eslint/mcp via npx. No authentication required.
  */
 export function getEslintMcpConfig(): McpServerConfig {
   return {
     type: 'stdio' as const,
-    command: '/usr/local/bin/mcp',
-    args: [],
+    command: 'npx',
+    args: ['-y', '@eslint/mcp@latest'],
     env: baseEnv(),
   };
 }
