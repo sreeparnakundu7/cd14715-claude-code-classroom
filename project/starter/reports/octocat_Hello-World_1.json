@@ -1,0 +1,193 @@
+{
+  "pullRequest": {
+    "owner": "octocat",
+    "repo": "Hello-World",
+    "number": 1
+  },
+  "fileReviews": [
+    {
+      "file": "README",
+      "codeQuality": {
+        "file": "README",
+        "issues": [
+          {
+            "line": 1,
+            "severity": "low",
+            "category": "best-practice",
+            "description": "The file has no top-level heading or introduction. 'Hello World!' is a bare line directly followed by tutorial text, so the document has no clear title or purpose.",
+            "suggestion": "Add a heading and a short intro, e.g. '# Hello-World' followed by 'A step-by-step example of creating a local Git repository.'"
+          },
+          {
+            "line": 2,
+            "severity": "low",
+            "category": "style",
+            "description": "The shell command and its description run together on one line ('$ mkdir ~/Hello-WorldCreates a directory...'). Copying the line into a terminal would pass the description as part of the command, and Markdown renders it as one paragraph.",
+            "suggestion": "Put each command in a fenced code block and describe it on a separate line, e.g. ```sh\\n$ mkdir ~/Hello-World\\n``` followed by the description."
+          },
+          {
+            "line": 3,
+            "severity": "low",
+            "category": "style",
+            "description": "'$ cd ~/Hello-WorldChanges the current working directory...' merges the command and its explanation, so the command is not cleanly separable from the prose.",
+            "suggestion": "Use a fenced code block for '$ cd ~/Hello-World' and place the description on its own line below it."
+          },
+          {
+            "line": 4,
+            "severity": "low",
+            "category": "style",
+            "description": "'$ git initSets up the necessary Git files' merges command and description; copying this line yields an invalid command.",
+            "suggestion": "Format as a fenced block containing '$ git init', with 'Sets up the necessary Git files.' on a separate line."
+          },
+          {
+            "line": 5,
+            "severity": "info",
+            "category": "maintainability",
+            "description": "Sample terminal output is not marked as output and contains a macOS-specific placeholder path (/Users/your_user_directory/). No real user data is exposed.",
+            "suggestion": "Label the output block (```text) and use a neutral placeholder such as ~/Hello-World/.git/."
+          },
+          {
+            "line": 6,
+            "severity": "info",
+            "category": "style",
+            "description": "'$ touch README' has no explanation, unlike the earlier steps, and the file has no trailing newline.",
+            "suggestion": "Add a description such as 'Creates an empty README file.' and end the file with a newline."
+          }
+        ],
+        "overallScore": 88,
+        "summary": "Plain-text documentation with no security-relevant content (no credentials, no remote-code instructions, no user input handling). Four low-severity formatting issues (commands merged with descriptions on lines 2-4 and missing title on line 1) and two info-level items (unlabeled sample output with macOS-specific path, missing trailing newline). Score computed from severities: 100 - 4x3 = 88. The agent's own holistic score was 62; the rule-based score is used here."
+      },
+      "testCoverage": {
+        "file": "README",
+        "hasTests": false,
+        "testFiles": [],
+        "untestedPaths": [
+          {
+            "type": "edge-case",
+            "location": "README:2",
+            "priority": "medium",
+            "reasoning": "The line '$ mkdir ~/Hello-WorldCreates a directory...' runs the command into its description with no separator; the same pattern repeats on lines 3 and 4. No lint or documentation check exists in the repo.",
+            "suggestedTest": "Markdown lint or a small node:test script: read README, filter lines starting with '$ ', and assert none contains a prose continuation such as /[a-z]Creates|[a-z]Changes|[a-z]Sets/."
+          },
+          {
+            "type": "edge-case",
+            "location": "README:4-5",
+            "priority": "low",
+            "reasoning": "Sample output 'Initialized empty Git repository in ...' sits between '$' commands without formatting that marks it as output.",
+            "suggestedTest": "markdownlint MD040 (fenced code blocks must declare a language) in CI, plus an assertion that the sample output line is inside a fenced block."
+          },
+          {
+            "type": "edge-case",
+            "location": "README:6",
+            "priority": "low",
+            "reasoning": "The file ends without a trailing newline ('\\ No newline at end of file'), a common POSIX tooling and diff-hygiene issue.",
+            "suggestedTest": "const text = fs.readFileSync('README','utf8'); assert.ok(text.endsWith('\\n'));"
+          }
+        ],
+        "coverageEstimate": 0,
+        "summary": "README is a Markdown/plain-text documentation file with no functions, classes or branches, and the repository contains no test, lint or CI configuration. hasTests is false and coverage is 0 by the defined metric. This reflects the absence of any checks rather than a logic gap; the only meaningful checks are documentation validations (markdown lint, command/description separation, fenced output, trailing newline)."
+      },
+      "refactorings": {
+        "file": "README",
+        "suggestions": [
+          {
+            "type": "rename",
+            "location": "File name (applies to README lines 1-6)",
+            "impact": "high",
+            "description": "Rename README to README.md so GitHub renders it as Markdown. A file without an extension is shown as plain text, so any Markdown formatting would never render.",
+            "before": "README (no extension, plain text)",
+            "after": "README.md (rendered as Markdown on GitHub)",
+            "benefits": "Enables headings, code blocks and lists on the repository landing page and follows the standard documentation convention. Also keeps the 'touch' command consistent with the file it describes."
+          },
+          {
+            "type": "modernize",
+            "location": "README:1",
+            "impact": "medium",
+            "description": "Turn the bare title line into a Markdown level-1 heading and add a one-line introduction.",
+            "before": "Hello World!",
+            "after": "# Hello World!\n\nThis guide shows how to create a new Git repository from the command line.",
+            "benefits": "Gives the page a visible title and outline, and states the document's purpose before the steps."
+          },
+          {
+            "type": "pattern-improvement",
+            "location": "README:2-6 (command lines)",
+            "impact": "high",
+            "description": "Commands and explanations are run together on the same lines, which breaks copy-paste and hurts readability. Put the commands in a fenced bash block and move explanations into shell comments.",
+            "before": "$ mkdir ~/Hello-WorldCreates a directory for your project called \"Hello-World\" in your user directory\n$ cd ~/Hello-WorldChanges the current working directory to your newly created directory\n$ git initSets up the necessary Git files\n$ touch README",
+            "after": "Run the following commands in a terminal:\n\n```bash\nmkdir ~/Hello-World    # Create a project directory in your user directory\ncd ~/Hello-World       # Change into the new project directory\ngit init               # Set up the necessary Git files\ntouch README.md        # Create the README file\n```",
+            "benefits": "Each command can be copied and run as-is, syntax highlighting works, and the text stays readable on narrow screens."
+          },
+          {
+            "type": "simplify",
+            "location": "README:5 (command output line)",
+            "impact": "medium",
+            "description": "The 'Initialized empty Git repository' line is terminal output, not an instruction, but it is mixed into the command list and could be mistaken for something to type.",
+            "before": "$ git initSets up the necessary Git files\nInitialized empty Git repository in /Users/your_user_directory/Hello-World/.git/",
+            "after": "Expected output:\n\n```text\nInitialized empty Git repository in ~/Hello-World/.git/\n```",
+            "benefits": "Separates instructions from results so readers know what to type and what they should see."
+          },
+          {
+            "type": "rename",
+            "location": "README:5 (hard-coded path)",
+            "impact": "low",
+            "description": "The path /Users/your_user_directory is macOS-specific. A neutral placeholder works on all operating systems and matches the ~/Hello-World path used in the commands.",
+            "before": "Initialized empty Git repository in /Users/your_user_directory/Hello-World/.git/",
+            "after": "Initialized empty Git repository in ~/Hello-World/.git/",
+            "benefits": "Portable across operating systems and consistent with the commands above."
+          }
+        ],
+        "summary": "The file contains no code, so no logic or structural refactoring applies. The highest-value changes are documentation-structure edits: rename to README.md, put commands in a fenced bash block with comment-style explanations, and separate sample output. Five suggestions: 2 high, 2 medium... see impacts: rename(high), pattern-improvement(high), modernize(medium), simplify(medium), rename-path(low)."
+      }
+    }
+  ],
+  "summary": {
+    "totalFiles": 1,
+    "overallScore": 48,
+    "criticalIssues": 0,
+    "highPriorityTests": 0,
+    "refactoringOpportunities": 5
+  },
+  "recommendations": [
+    {
+      "priority": "high",
+      "category": "documentation-formatting",
+      "description": "Rename README to README.md so GitHub renders Markdown, and wrap each command in a fenced bash block with the explanation moved into a comment or onto its own line. Currently commands and descriptions are merged (e.g. '$ git initSets up...'), so they cannot be copied and run safely.",
+      "files": [
+        "README"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "documentation-structure",
+      "description": "Add a '# Hello-World' title and a one-line introduction, and move the sample terminal output into a labelled ```text block titled 'Expected output'.",
+      "files": [
+        "README"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "testing-automation",
+      "description": "Add a lightweight documentation check (markdownlint with MD040 for fenced code language tags, or a node:test script asserting that no '$ ' line contains prose). The repository has no test, lint or CI configuration, so these problems would not be caught automatically.",
+      "files": [
+        "README"
+      ]
+    },
+    {
+      "priority": "low",
+      "category": "documentation-hygiene",
+      "description": "Replace the macOS-specific placeholder /Users/your_user_directory with ~/Hello-World, add a description for the 'touch' command, and end the file with a trailing newline.",
+      "files": [
+        "README"
+      ]
+    }
+  ],
+  "metadata": {
+    "analyzedAt": "2026-12-16T00:00:00Z",
+    "duration": 0,
+    "agentVersions": {
+      "code-quality-analyzer": "unknown",
+      "test-coverage-analyzer": "unknown",
+      "refactoring-suggester": "unknown",
+      "orchestrator": "unknown"
+    }
+  }
+}
