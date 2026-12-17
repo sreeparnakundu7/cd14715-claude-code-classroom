@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Agent Code Review System – Developer &amp; User Guide</title>
+<style>
+  :root{
+    --bg:#f7f8fb;--panel:#ffffff;--text:#1d2433;--muted:#5b6478;--border:#e2e6ef;
+    --accent:#4f46e5;--accent-soft:#eef0ff;--code-bg:#0f172a;--code-text:#e2e8f0;
+    --ok:#15803d;--ok-soft:#e8f7ee;--warn:#b45309;--warn-soft:#fff6e6;--bad:#b91c1c;--bad-soft:#fdecec;
+    --info:#0369a1;--info-soft:#e8f4fb;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d111a;--panel:#151b28;--text:#e5e9f2;--muted:#9aa4b8;--border:#273046;
+      --accent:#8b8cff;--accent-soft:#1f2440;--code-bg:#0a0e17;--code-text:#e2e8f0;
+      --ok:#4ade80;--ok-soft:#10261a;--warn:#fbbf24;--warn-soft:#2a210c;--bad:#f87171;--bad-soft:#2c1414;
+      --info:#7dd3fc;--info-soft:#0c2230;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--text);line-height:1.6;font-size:16px}
+  a{color:var(--accent)}
+  .layout{display:flex;min-height:100vh}
+  nav.sidebar{width:280px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto;
+       background:var(--panel);border-right:1px solid var(--border);padding:20px 16px}
+  nav.sidebar h2{font-size:15px;margin:0 0 4px}
+  nav.sidebar .sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+  nav.sidebar input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;
+       background:var(--bg);color:var(--text);margin-bottom:12px;font-size:14px}
+  nav.sidebar ol{list-style:none;padding:0;margin:0;counter-reset:s}
+  nav.sidebar li a{display:block;padding:6px 10px;border-radius:6px;text-decoration:none;color:var(--text);font-size:14px}
+  nav.sidebar li a:hover,nav.sidebar li a.active{background:var(--accent-soft);color:var(--accent)}
+  main{flex:1;min-width:0;padding:32px clamp(16px,4vw,56px);max-width:1100px}
+  header.hero{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:16px;padding:32px;margin-bottom:28px}
+  header.hero h1{margin:0 0 8px;font-size:clamp(24px,3.4vw,34px)}
+  header.hero p{margin:0;opacity:.92}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .pill{background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:13px}
+  section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:24px 28px;margin-bottom:24px}
+  section h2{margin-top:0;font-size:24px;display:flex;align-items:center;gap:10px}
+  section h2 .num{background:var(--accent);color:#fff;border-radius:8px;font-size:14px;padding:2px 9px}
+  h3{font-size:18px;margin-top:26px}
+  h4{font-size:16px;margin:18px 0 6px}
+  code{font-family:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;font-size:.9em;background:var(--accent-soft);
+       padding:1px 6px;border-radius:5px}
+  .code{position:relative;margin:12px 0 18px}
+  .code .label{font-size:12px;color:var(--muted);margin-bottom:4px;font-family:Consolas,monospace}
+  pre{background:var(--code-bg);color:var(--code-text);padding:16px;border-radius:10px;overflow-x:auto;margin:0;
+      font-size:13.5px;line-height:1.55}
+  pre code{background:none;padding:0;color:inherit;font-size:inherit}
+  .copy{position:absolute;right:8px;top:24px;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid #334155;
+        background:#1e293b;color:#e2e8f0;cursor:pointer}
+  .copy:focus-visible,nav a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .cm{color:#94a3b8}.kw{color:#c4b5fd}.st{color:#86efac}
+  table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:14.5px}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft)}
+  .tablewrap{overflow-x:auto}
+  .callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+  .callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+  .callout.bad{border-color:var(--bad);background:var(--bad-soft)}
+  .callout.info{border-color:var(--info);background:var(--info-soft)}
+  .callout strong:first-child{display:block;margin-bottom:2px}
+  .arch{display:grid;gap:10px;justify-items:center;margin:18px 0}
+  .arch .box{border:2px solid var(--accent);border-radius:10px;padding:10px 16px;text-align:center;background:var(--accent-soft);
+        min-width:220px;max-width:100%}
+  .arch .box small{display:block;color:var(--muted)}
+  .arch .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;width:100%}
+  .arch .arrow{color:var(--accent);font-size:20px;line-height:1}
+  .arch .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:100%}
+  .arch .box.alt{border-color:#0ea5e9;background:var(--info-soft)}
+  .arch .box.out{border-color:#16a34a;background:var(--ok-soft)}
+  .steps{counter-reset:step;list-style:none;padding:0}
+  .steps>li{counter-increment:step;position:relative;padding-left:44px;margin-bottom:14px}
+  .steps>li::before{content:counter(step);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;
+        background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+  details{border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:10px 0;background:var(--bg)}
+  details summary{cursor:pointer;font-weight:600}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .card{border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--bg)}
+  .card h4{margin-top:0}
+  .checkable{padding-left:0}.checkable li{list-style:none;padding:3px 0}
+  .checkable li::before{content:"☐ ";color:var(--accent)}.checkable li[data-done="1"]::before{content:"☑ "}
+  footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+  @media (max-width:900px){
+    .layout{display:block}
+    nav.sidebar{position:static;width:auto;height:auto;border-right:none;border-bottom:1px solid var(--border)}
+    section{padding:18px}
+  }
+  @media print{nav.sidebar,.copy{display:none}section{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar" aria-label="Table of contents">
+  <h2>📘 Code Review System</h2>
+  <div class="sub">Developer &amp; User Guide</div>
+  <label for="navfilter" class="sub" style="display:block;margin-bottom:4px">Filter sections</label>
+  <input id="navfilter" type="search" placeholder="e.g. rate limiter">
+  <ol id="toc">
+    <li><a href="#overview">1. Overview</a></li>
+    <li><a href="#architecture">2. Architecture &amp; flow</a></li>
+    <li><a href="#structure">3. Project structure</a></li>
+    <li><a href="#setup">4. Environment setup</a></li>
+    <li><a href="#mcp">5. MCP configuration</a></li>
+    <li><a href="#agents">6. Subagents</a></li>
+    <li><a href="#skills">7. Claude Skills</a></li>
+    <li><a href="#prompts">8. Prompts</a></li>
+    <li><a href="#orchestrator">9. Orchestrator</a></li>
+    <li><a href="#errors">10. Error handler</a></li>
+    <li><a href="#ratelimit">11. Rate limiter</a></li>
+    <li><a href="#cli">12. CLI (main.ts)</a></li>
+    <li><a href="#reports">13. Reports</a></li>
+    <li><a href="#tests">14. Tests</a></li>
+    <li><a href="#run">15. Running end to end</a></li>
+    <li><a href="#trouble">16. Troubleshooting</a></li>
+    <li><a href="#lessons">17. Review lessons learned</a></li>
+    <li><a href="#checklist">18. Submission checklist</a></li>
+    <li><a href="#glossary">19. Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>Multi-Agent Code Review System</h1>
+  <p>A step-by-step guide for junior developers and users: how the Claude Agent SDK orchestrator, subagents, prompts, skills, MCP servers, rate limiter, error handling, CLI and tests fit together, and how to set up, run and test the project.</p>
+  <div class="pills">
+    <span class="pill">Claude Agent SDK</span><span class="pill">MCP (GitHub + ESLint)</span>
+    <span class="pill">TypeScript</span><span class="pill">Zod</span><span class="pill">Vitest</span><span class="pill">Claude Skills</span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="overview">
+  <h2><span class="num">1</span> Overview</h2>
+  <p><strong>The problem:</strong> senior engineers spend a large part of their time on pull request (PR) reviews. Manual reviews are slow, inconsistent between reviewers, and often miss security or performance problems.</p>
+  <p><strong>The solution:</strong> an AI system that reviews a GitHub PR from three angles at once and produces one validated report in three formats.</p>
+  <div class="grid2">
+    <div class="card"><h4>🔍 Code Quality Analyzer</h4>Security, performance, best practices. Every issue has a file path, line number and severity.</div>
+    <div class="card"><h4>🧪 Test Coverage Analyzer</h4>Finds untested functions, estimates coverage and writes concrete test suggestions with assertions.</div>
+    <div class="card"><h4>♻️ Refactoring Suggester</h4>Design patterns, modern syntax, extract method/class, dead code, with before/after examples.</div>
+  </div>
+  <h3>What you get from one command</h3>
+  <div class="code"><div class="label">terminal</div><pre><code>npm run dev -- udacity cd14715-simple-todo-app 2</code></pre></div>
+  <p>Output: <code>reports/udacity_cd14715-simple-todo-app_2.json</code>, <code>.md</code> and <code>.html</code>.</p>
+  <h3>Key technologies</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Technology</th><th>What it does in this project</th></tr>
+    <tr><td>Claude Agent SDK</td><td>Runs the main agent (orchestrator), spawns subagents with the <code>Task</code> tool, executes tools, returns structured output.</td></tr>
+    <tr><td>MCP (Model Context Protocol)</td><td>Standard way to plug external tools into the agent. We connect a GitHub server (read PRs/files) and an ESLint server (linting).</td></tr>
+    <tr><td>Zod + zod-to-json-schema</td><td>Defines the report shape once; converts it to JSON Schema for the SDK and validates the result at runtime.</td></tr>
+    <tr><td>Claude Skills</td><td>Reusable expertise files in <code>.claude/skills/</code> that agents load with the <code>Skill</code> tool.</td></tr>
+    <tr><td>TypeScript + Vitest</td><td>Type-safe code and the test runner.</td></tr>
+  </table></div>
+</section>
+
+<!-- 2 -->
+<section id="architecture">
+  <h2><span class="num">2</span> Architecture &amp; request flow</h2>
+  <div class="arch" role="img" aria-label="Architecture: CLI calls orchestrator, orchestrator uses MCP servers and three subagents in parallel, result validated by Zod and written as JSON, Markdown and HTML reports">
+    <div class="box">💻 <strong>CLI</strong> — <code>src/main.ts</code><small>validates args &amp; env</small></div>
+    <div class="arrow">▼</div>
+    <div class="box">🛡️ <strong>withRetry → withRateLimit → withTimeout</strong><small>src/utils/error-handler.ts · rate-limiter.ts</small></div>
+    <div class="arrow">▼</div>
+    <div class="box">🧠 <strong>Main Orchestrator</strong> — <code>src/orchestrator.ts</code><small>query() + orchestrator prompt</small></div>
+    <div class="side">
+      <div class="box alt">🐙 GitHub MCP<small>fetch PR, files, diff</small></div>
+      <div class="box alt">🧹 ESLint MCP<small>lint files</small></div>
+      <div class="box alt">📚 Claude Skills<small>.claude/skills/*</small></div>
+    </div>
+    <div class="arrow">▼ Task tool (parallel)</div>
+    <div class="row">
+      <div class="box">Code Quality<small>security · perf · practices</small></div>
+      <div class="box">Test Coverage<small>gaps · assertions</small></div>
+      <div class="box">Refactoring<small>patterns · modernize</small></div>
+    </div>
+    <div class="arrow">▼ aggregate</div>
+    <div class="box">✅ <strong>ReviewReport</strong> (JSON)<small>validated with Zod safeParse</small></div>
+    <div class="arrow">▼</div>
+    <div class="row">
+      <div class="box out">report.json</div><div class="box out">report.md</div><div class="box out">report.html</div>
+    </div>
+  </div>
+  <h3>The flow in plain words</h3>
+  <ol class="steps">
+    <li><strong>CLI starts</strong> — <code>main.ts</code> loads <code>.env</code>, checks owner/repo/PR number, credentials and model.</li>
+    <li><strong>Safety wrappers</strong> — the review is wrapped in retry (exponential backoff), rate limiting (sliding window) and a timeout.</li>
+    <li><strong>Orchestrator calls <code>query()</code></strong> with the orchestrator prompt, MCP servers, the three subagents, allowed tools and the JSON schema for output.</li>
+    <li><strong>Fetch PR data</strong> — the main agent calls GitHub MCP tools (e.g. <code>mcp__github__get_pull_request_files</code>).</li>
+    <li><strong>Spawn subagents in parallel</strong> — one message with three <code>Task</code> calls. Each subagent uses its own prompt, tools and skills.</li>
+    <li><strong>Aggregate</strong> — the main agent merges findings, calculates scores and returns JSON matching the <code>ReviewReport</code> schema.</li>
+    <li><strong>Validate</strong> — <code>ReviewReportSchema.safeParse()</code>; invalid output triggers a retry.</li>
+    <li><strong>Write reports</strong> — <code>ReportGenerator</code> creates JSON, Markdown and HTML in <code>reports/</code>.</li>
+  </ol>
+  <div class="callout info"><strong>Why parallel subagents?</strong>The three analyses are independent, so running them together is faster, and each subagent has a clean, focused context instead of one overloaded agent doing everything.</div>
+</section>
+
+<!-- 3 -->
+<section id="structure">
+  <h2><span class="num">3</span> Project structure</h2>
+  <div class="code"><div class="label">project/starter/</div><pre><code>project/starter/
+├── src/
+│   ├── agents/                     <span class="cm"># 3 subagent definitions + registry</span>
+│   │   ├── code-quality-analyzer.ts
+│   │   ├── test-coverage-analyzer.ts
+│   │   ├── refactoring-suggester.ts
+│   │   └── index.ts                <span class="cm"># exports agents + AGENT_NAMES</span>
+│   ├── prompts/                    <span class="cm"># what each agent is told to do</span>
+│   │   ├── orchestrator.prompt.ts
+│   │   ├── code-quality-analyzer.prompt.ts
+│   │   ├── test-coverage-analyzer.prompt.ts
+│   │   ├── refactoring-suggester.prompt.ts
+│   │   └── index.ts
+│   ├── config/
+│   │   └── mcp.config.ts           <span class="cm"># GitHub + ESLint MCP servers</span>
+│   ├── utils/
+│   │   ├── error-handler.ts        <span class="cm"># withRetry, withTimeout, ReviewError</span>
+│   │   ├── rate-limiter.ts         <span class="cm"># sliding-window RateLimiter</span>
+│   │   ├── logger.ts               <span class="cm"># provided</span>
+│   │   ├── report-generator.ts     <span class="cm"># provided: JSON / MD / HTML</span>
+│   │   └── index.ts                <span class="cm"># re-exports utilities</span>
+│   ├── types/                      <span class="cm"># provided Zod schemas (ReviewReportSchema ...)</span>
+│   ├── orchestrator.ts             <span class="cm"># main coordination logic</span>
+│   └── main.ts                     <span class="cm"># CLI entry point</span>
+├── tests/
+│   ├── helpers/sample.ts           <span class="cm"># builds valid sample data from Zod schemas</span>
+│   ├── orchestrator.test.ts        <span class="cm"># orchestrator with mocked SDK</span>
+│   ├── schemas.test.ts             <span class="cm"># Zod schema + JSON schema tests</span>
+│   ├── utils.test.ts               <span class="cm"># error handler + rate limiter</span>
+│   └── integration.test.ts         <span class="cm"># checks the 9 generated reports</span>
+├── .claude/skills/                 <span class="cm"># Claude Skills (SKILL.md files)</span>
+├── reports/                        <span class="cm"># generated reports (submit these!)</span>
+├── .env.example  .env
+├── package.json  tsconfig.json</code></pre></div>
+  <div class="tablewrap"><table>
+    <tr><th>File / folder</th><th>Who uses it</th><th>When</th></tr>
+    <tr><td><code>config/mcp.config.ts</code></td><td><code>orchestrator.ts</code> → <code>mcpServers</code> option</td><td>Every <code>query()</code> call</td></tr>
+    <tr><td><code>agents/index.ts</code></td><td><code>orchestrator.ts</code> → <code>agents</code> option</td><td>Every <code>query()</code> call</td></tr>
+    <tr><td><code>prompts/*.prompt.ts</code></td><td>Agent files (subagent prompts) and the orchestrator (main prompt)</td><td>When agents start</td></tr>
+    <tr><td><code>.claude/skills/</code></td><td>Subagents via the <code>Skill</code> tool (loaded by <code>settingSources: ['project']</code>)</td><td>During analysis</td></tr>
+    <tr><td><code>utils/error-handler.ts</code></td><td>Orchestrator (retry/timeout), main.ts (messages)</td><td>Around each review attempt</td></tr>
+    <tr><td><code>utils/rate-limiter.ts</code></td><td>Orchestrator via <code>withRateLimit</code></td><td>Before each review attempt</td></tr>
+    <tr><td><code>utils/report-generator.ts</code></td><td><code>main.ts</code></td><td>After a successful review</td></tr>
+  </table></div>
+</section>
+
+<!-- 4 -->
+<section id="setup">
+  <h2><span class="num">4</span> Environment setup</h2>
+  <h3>Prerequisites</h3>
+  <ul>
+    <li>Node.js 18+ and npm (pre-installed in Vocareum)</li>
+    <li>An Anthropic API key (pre-configured in Vocareum) <em>or</em> AWS Bedrock credentials</li>
+    <li>Optional but recommended: a GitHub Personal Access Token</li>
+  </ul>
+  <h3>Step by step (Vocareum)</h3>
+  <ol class="steps">
+    <li><strong>Start the workspace:</strong> Cloud Resources → <em>Start Cloud Resource</em> → <em>Open Cloud Console</em>.</li>
+    <li><strong>Install dependencies</strong> from the repository root (npm workspaces install everything):
+      <div class="code"><div class="label">terminal</div><pre><code>cd /voc/work/py3.10-exercises/cd14715-claude-code-classroom
+npm install</code></pre></div></li>
+    <li><strong>Go to the project:</strong>
+      <div class="code"><div class="label">terminal</div><pre><code>cd /voc/work/py3.10-exercises/cd14715-claude-code-classroom/project/starter</code></pre></div></li>
+    <li><strong>Check the pre-set credentials:</strong>
+      <div class="code"><div class="label">terminal</div><pre><code>echo $ANTHROPIC_API_KEY | head -c 10   <span class="cm"># first 10 characters</span>
+echo $ANTHROPIC_BASE_URL               <span class="cm"># Udacity endpoint</span></code></pre></div></li>
+    <li><strong>Create <code>.env</code>:</strong>
+      <div class="code"><div class="label">terminal</div><pre><code>cp .env.example .env</code></pre></div></li>
+    <li><strong>Edit <code>.env</code></strong> (no quotes, no trailing spaces):
+      <div class="code"><div class="label">.env</div><pre><code><span class="cm"># Model Configuration (REQUIRED)</span>
+ANTHROPIC_MODEL=claude-sonnet-4-5-20250929
+
+<span class="cm"># Project root (REQUIRED) - must be an existing folder</span>
+PROJECT_ROOT=/voc/work/py3.10-exercises/cd14715-claude-code-classroom/project/starter
+
+<span class="cm"># GitHub Token (RECOMMENDED for higher rate limits)</span>
+GITHUB_TOKEN=ghp_your-token-here
+
+<span class="cm"># Logging level (optional): debug prints every tool call</span>
+LOG_LEVEL=info
+
+<span class="cm"># Optional tuning</span>
+<span class="cm"># MAX_TURNS=60</span>
+<span class="cm"># REVIEW_TIMEOUT_MS=1200000</span></code></pre></div></li>
+    <li><strong>GitHub token:</strong> <a href="https://github.com/settings/tokens">github.com/settings/tokens</a> → generate a token with scopes <code>repo</code> and <code>read:org</code> → paste into <code>GITHUB_TOKEN</code>.</li>
+  </ol>
+  <div class="callout warn"><strong>Do not</strong>put <code>ANTHROPIC_API_KEY</code> or <code>ANTHROPIC_BASE_URL</code> in <code>.env</code> on Vocareum — they already exist in the workspace environment. Never commit <code>.env</code> or any key to Git.</div>
+  <h3>Environment variables reference</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Variable</th><th>Required?</th><th>Used by</th><th>Purpose</th></tr>
+    <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Yes (or AWS)</td><td>SDK, main.ts check</td><td>Claude authentication</td></tr>
+    <tr><td><code>ANTHROPIC_BASE_URL</code></td><td>Vocareum</td><td>SDK</td><td>API endpoint</td></tr>
+    <tr><td><code>AWS_ACCESS_KEY_ID</code> / <code>AWS_SECRET_ACCESS_KEY</code> / <code>AWS_REGION</code></td><td>Alternative</td><td>main.ts, SDK</td><td>AWS Bedrock authentication</td></tr>
+    <tr><td><code>ANTHROPIC_MODEL</code></td><td>Yes</td><td>orchestrator.ts</td><td>Model id (never hardcoded)</td></tr>
+    <tr><td><code>PROJECT_ROOT</code></td><td>Yes</td><td>orchestrator (cwd), reports path</td><td>Where <code>.claude/skills</code> and <code>reports/</code> live</td></tr>
+    <tr><td><code>GITHUB_TOKEN</code></td><td>Recommended</td><td>mcp.config.ts</td><td>Mapped to <code>GITHUB_PERSONAL_ACCESS_TOKEN</code></td></tr>
+    <tr><td><code>LOG_LEVEL</code></td><td>Optional</td><td>orchestrator</td><td><code>debug</code> = verbose tool logging</td></tr>
+    <tr><td><code>MAX_TURNS</code> / <code>REVIEW_TIMEOUT_MS</code></td><td>Optional</td><td>orchestrator</td><td>Turn limit and per-attempt timeout</td></tr>
+  </table></div>
+</section>
+
+<!-- 5 -->
+<section id="mcp">
+  <h2><span class="num">5</span> MCP configuration — <code>src/config/mcp.config.ts</code></h2>
+  <p><strong>What is MCP?</strong> The Model Context Protocol lets an agent call tools that live in separate server processes. Each server runs as a child process and talks over <strong>stdio</strong> (standard input/output). Tools appear to the agent as <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>, e.g. <code>mcp__github__get_pull_request_files</code>.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Field</th><th>GitHub server</th><th>ESLint server</th></tr>
+    <tr><td><code>type</code></td><td><code>'stdio'</code></td><td><code>'stdio'</code></td></tr>
+    <tr><td><code>command</code></td><td><code>npx</code> (runs npm packages without installing)</td><td><code>npx</code></td></tr>
+    <tr><td><code>args</code></td><td><code>['-y', '@modelcontextprotocol/server-github']</code></td><td><code>['-y', '@eslint/mcp@latest']</code></td></tr>
+    <tr><td><code>env</code></td><td><code>GITHUB_PERSONAL_ACCESS_TOKEN</code> ← <code>GITHUB_TOKEN</code></td><td>no auth needed</td></tr>
+  </table></div>
+  <div class="code"><div class="label">src/config/mcp.config.ts</div><pre><code><span class="kw">import</span> type { McpServerConfig } <span class="kw">from</span> <span class="st">'@anthropic-ai/claude-agent-sdk'</span>;
+
+<span class="cm">/** PATH lets npx / `#!/usr/bin/env node` find node inside the child process */</span>
+<span class="kw">function</span> baseEnv(): Record&lt;string, string&gt; {
+  <span class="kw">return</span> { PATH: process.env.PATH ?? <span class="st">'/usr/local/bin:/usr/bin:/bin'</span>, HOME: process.env.HOME ?? <span class="st">''</span> };
+}
+
+<span class="cm">/** GitHub MCP - the server expects GITHUB_PERSONAL_ACCESS_TOKEN; we map our GITHUB_TOKEN */</span>
+<span class="kw">export function</span> getGitHubMcpConfig(): McpServerConfig {
+  <span class="kw">return</span> {
+    type: <span class="st">'stdio'</span> <span class="kw">as const</span>,
+    command: <span class="st">'npx'</span>,
+    args: [<span class="st">'-y'</span>, <span class="st">'@modelcontextprotocol/server-github'</span>],
+    env: { ...baseEnv(), GITHUB_PERSONAL_ACCESS_TOKEN: process.env.GITHUB_TOKEN || <span class="st">''</span> },
+  };
+}
+
+<span class="cm">/** ESLint MCP - no authentication */</span>
+<span class="kw">export function</span> getEslintMcpConfig(): McpServerConfig {
+  <span class="kw">return</span> { type: <span class="st">'stdio'</span> <span class="kw">as const</span>, command: <span class="st">'npx'</span>, args: [<span class="st">'-y'</span>, <span class="st">'@eslint/mcp@latest'</span>], env: baseEnv() };
+}
+
+<span class="cm">/** Keys become the tool prefix: mcp__github__*, mcp__eslint__* */</span>
+<span class="kw">export function</span> getMcpServers(): Record&lt;string, McpServerConfig&gt; {
+  <span class="kw">return</span> { github: getGitHubMcpConfig(), eslint: getEslintMcpConfig() };
+}
+
+<span class="cm">/** Starter's original export name - getters read env at use time */</span>
+<span class="kw">export const</span> mcpServersConfig = {
+  <span class="kw">get</span> github() { <span class="kw">return</span> getGitHubMcpConfig(); },
+  <span class="kw">get</span> eslint() { <span class="kw">return</span> getEslintMcpConfig(); },
+};
+
+<span class="cm">/** Read-only tools allowed for the agents (covers both GitHub server generations) */</span>
+<span class="kw">export const</span> GITHUB_READ_TOOLS: string[] = [
+  <span class="st">'mcp__github__pull_request_read'</span>,
+  <span class="st">'mcp__github__get_pull_request'</span>, <span class="st">'mcp__github__get_pull_request_files'</span>,
+  <span class="st">'mcp__github__get_pull_request_comments'</span>, <span class="st">'mcp__github__get_pull_request_reviews'</span>,
+  <span class="st">'mcp__github__get_pull_request_status'</span>, <span class="st">'mcp__github__get_file_contents'</span>,
+];
+<span class="kw">export const</span> ESLINT_TOOLS: string[] = [<span class="st">'mcp__eslint__lint-files'</span>];</code></pre></div>
+  <h3>Why functions instead of a plain object?</h3>
+  <p>In ES modules all <code>import</code> statements run <em>before</em> <code>dotenv.config()</code> in <code>main.ts</code>. A plain object would read <code>process.env.GITHUB_TOKEN</code> too early (empty). Functions read it when the orchestrator actually builds the options.</p>
+  <h3>Where it is used</h3>
+  <div class="code"><div class="label">src/orchestrator.ts → buildOptions()</div><pre><code>mcpServers: getMcpServers(),
+allowedTools: [<span class="st">'Task'</span>, <span class="st">'Agent'</span>, <span class="st">'Skill'</span>, <span class="st">'Read'</span>, <span class="st">'Grep'</span>, <span class="st">'Glob'</span>, ...GITHUB_READ_TOOLS, ...ESLINT_TOOLS],</code></pre></div>
+  <div class="callout bad"><strong>Reviewer requirement</strong>Use <code>npx -y &lt;package&gt;</code>, not absolute paths such as <code>/usr/local/bin/mcp-server-github</code>. Local paths only exist on one machine, so the servers would not start for anyone else.</div>
+</section>
+
+<!-- 6 -->
+<section id="agents">
+  <h2><span class="num">6</span> Subagents — <code>src/agents/</code></h2>
+  <p>Each subagent is an <code>AgentDefinition</code> object. The orchestrator spawns them with the <code>Task</code> tool.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Property</th><th>Meaning</th></tr>
+    <tr><td><code>description</code></td><td>Tells the orchestrator <em>when</em> to use this agent. Clear descriptions = reliable spawning.</td></tr>
+    <tr><td><code>tools</code></td><td>Least privilege: only what the role needs. All three are read-only + <code>Skill</code>.</td></tr>
+    <tr><td><code>prompt</code></td><td>The system prompt (from <code>src/prompts/</code>).</td></tr>
+    <tr><td><code>model: 'inherit'</code></td><td>Use the same model as the orchestrator (from <code>ANTHROPIC_MODEL</code>).</td></tr>
+  </table></div>
+  <div class="code"><div class="label">src/agents/code-quality-analyzer.ts</div><pre><code><span class="kw">import</span> type { AgentDefinition } <span class="kw">from</span> <span class="st">'@anthropic-ai/claude-agent-sdk'</span>;
+<span class="kw">import</span> { CODE_QUALITY_ANALYZER_PROMPT } <span class="kw">from</span> <span class="st">'../prompts/code-quality-analyzer.prompt.js'</span>;
+
+<span class="kw">export const</span> codeQualityAnalyzer: AgentDefinition = {
+  description:
+    <span class="st">'Code quality expert. Use this agent to analyze the changed files of a pull request for security '</span> +
+    <span class="st">'vulnerabilities, performance problems and best-practice/maintainability issues. ...'</span>,
+  tools: [<span class="st">'Read'</span>, <span class="st">'Grep'</span>, <span class="st">'Glob'</span>, <span class="st">'Skill'</span>, <span class="st">'mcp__github__get_file_contents'</span>],
+  prompt: CODE_QUALITY_ANALYZER_PROMPT,
+  model: <span class="st">'inherit'</span>,
+};</code></pre></div>
+  <p><code>test-coverage-analyzer.ts</code> and <code>refactoring-suggester.ts</code> follow the same shape with their own description and prompt.</p>
+  <h3>The registry — <code>src/agents/index.ts</code></h3>
+  <div class="code"><div class="label">src/agents/index.ts</div><pre><code><span class="kw">export const</span> AGENT_NAMES = {
+  CODE_QUALITY: <span class="st">'code-quality-analyzer'</span>,
+  TEST_COVERAGE: <span class="st">'test-coverage-analyzer'</span>,
+  REFACTORING: <span class="st">'refactoring-suggester'</span>,
+} <span class="kw">as const</span>;
+
+<span class="cm">/** Passed to query({ options: { agents } }) */</span>
+<span class="kw">export const</span> agents: Record&lt;string, AgentDefinition&gt; = {
+  [AGENT_NAMES.CODE_QUALITY]: codeQualityAnalyzer,
+  [AGENT_NAMES.TEST_COVERAGE]: testCoverageAnalyzer,
+  [AGENT_NAMES.REFACTORING]: refactoringSuggester,
+};</code></pre></div>
+  <div class="callout warn"><strong>Two rules that prevent "Agent not found"</strong>1) The keys here must match the names in the orchestrator prompt ("Use the <em>code-quality-analyzer</em> agent…"). 2) ES-module imports need the <code>.js</code> extension, even though the files are <code>.ts</code>.</div>
+</section>
+
+<!-- 7 -->
+<section id="skills">
+  <h2><span class="num">7</span> Claude Skills — <code>.claude/skills/</code></h2>
+  <p>A skill is a folder with a <code>SKILL.md</code> file: a short header (<code>name</code>, <code>description</code>) and domain guidance. Agents load it on demand with the <code>Skill</code> tool, so the expertise is reusable and not copied into every prompt.</p>
+  <div class="code"><div class="label">.claude/skills/typescript-patterns/SKILL.md</div><pre><code>---
+name: typescript-patterns
+description: TypeScript review guidance - strict typing, narrowing, async error handling. Use for .ts/.tsx files.
+---
+# TypeScript Patterns
+- Flag `any`, unsafe `as` casts and non-null assertions (`!`); prefer `unknown` + narrowing.
+- Exported functions need explicit return types.
+- Await every promise; never swallow errors silently.
+- Severity: high = crash/data corruption; medium = unsafe public typing; low = style.</code></pre></div>
+  <div class="tablewrap"><table>
+    <tr><th>Skill</th><th>Used for</th></tr>
+    <tr><td><code>javascript-best-practices</code></td><td>.js / .jsx / .mjs / .cjs files</td></tr>
+    <tr><td><code>typescript-patterns</code></td><td>.ts / .tsx files</td></tr>
+    <tr><td><code>security-analysis</code></td><td>Code handling input, storage, login, billing, HTML output</td></tr>
+    <tr><td><code>code-review-best-practices</code></td><td>Provided by the starter</td></tr>
+  </table></div>
+  <h3>How skills get wired in (three places)</h3>
+  <ol>
+    <li><strong>Files exist</strong> in <code>PROJECT_ROOT/.claude/skills/&lt;name&gt;/SKILL.md</code>.</li>
+    <li><strong>The SDK loads them</strong> because the orchestrator sets <code>cwd: projectRoot</code> and <code>settingSources: ['project']</code>.</li>
+    <li><strong>Agents may call them</strong> because each agent has <code>'Skill'</code> in <code>tools</code>, and the prompt says <em>when</em> to invoke which skill.</li>
+  </ol>
+  <div class="callout info"><strong>How to verify</strong>During a run, look for <code>tool: Skill (typescript-patterns)</code> in the console. If a report says a skill "could not be loaded", check the folder path and the <code>name:</code> header.</div>
+</section>
+
+<!-- 8 -->
+<section id="prompts">
+  <h2><span class="num">8</span> Prompts — <code>src/prompts/</code></h2>
+  <p>Every prompt follows the same five principles:</p>
+  <ol>
+    <li><strong>Specific focus</strong> — what to analyze and what <em>not</em> to (other agents own that).</li>
+    <li><strong>Output format</strong> — reference the Zod schema (e.g. <code>CodeQualityResultSchema</code>).</li>
+    <li><strong>Evaluation criteria</strong> — what makes an issue high / medium / low.</li>
+    <li><strong>Evidence rules</strong> — real file paths and line numbers; never invent code.</li>
+    <li><strong>Tool &amp; skill usage</strong> — which tool to fetch files with and when to invoke which skill.</li>
+  </ol>
+  <h3>Subagent prompt (excerpt)</h3>
+  <div class="code"><div class="label">src/prompts/code-quality-analyzer.prompt.ts</div><pre><code><span class="kw">export const</span> CODE_QUALITY_ANALYZER_PROMPT = <span class="st">`You are the CODE QUALITY ANALYZER ...
+
+## Your focus (and ONLY this focus)
+1. Security - unparameterized queries, unescaped HTML output, credentials in source ...
+2. Performance - repeated queries in loops, blocking sync I/O ...
+3. Best practices &amp; maintainability - error handling, typing, naming ...
+Do NOT suggest test cases or large refactors - other agents own those areas.
+
+## Claude Skills (required)
+- For JavaScript files: invoke the "javascript-best-practices" skill.
+- For TypeScript files: invoke the "typescript-patterns" skill.
+- For files that handle user input, storage, login, billing or HTML: also invoke "security-analysis".
+
+## Evidence rules
+Every issue MUST include: exact file path, real line number, severity, category,
+description and an actionable suggestion. Never invent files or lines.
+
+## Output format
+Return ONLY a JSON object that matches CodeQualityResultSchema ...`</span>;</code></pre></div>
+  <h3>Orchestrator prompt — the most important one</h3>
+  <p>It is a template: <code>buildOrchestratorPrompt()</code> fills in owner, repo, PR number and the JSON schema.</p>
+  <div class="code"><div class="label">src/prompts/orchestrator.prompt.ts (structure)</div><pre><code>STEP 1 - Fetch the pull request with the GitHub MCP tools
+         (mcp__github__get_pull_request, mcp__github__get_pull_request_files ...)
+STEP 2 - Run all three specialist subagents IN PARALLEL with the Task tool
+         1. Use the code-quality-analyzer agent to analyze every changed source file ...
+         2. Use the test-coverage-analyzer agent to analyze test coverage ...
+         3. Use the refactoring-suggester agent to identify refactoring opportunities ...
+STEP 3 - Handle failures gracefully (retry once, then continue with a neutral result)
+STEP 4 - Aggregate into the ReviewReport (per file, de-duplicate, compute scores)
+OUTPUT - A single JSON object that validates against this schema: {{SCHEMA}}</code></pre></div>
+  <div class="code"><div class="label">filling the template</div><pre><code><span class="kw">export function</span> buildOrchestratorPrompt(owner, repo, prNumber, schemaJson): string {
+  <span class="kw">return</span> ORCHESTRATOR_PROMPT.split(<span class="st">'{{OWNER}}'</span>).join(owner)
+    .split(<span class="st">'{{REPO}}'</span>).join(repo)
+    .split(<span class="st">'{{PR_NUMBER}}'</span>).join(String(prNumber))
+    .split(<span class="st">'{{SCHEMA}}'</span>).join(schemaJson);
+}</code></pre></div>
+  <div class="callout ok"><strong>Explicit invocation</strong>Write "<em>Use the code-quality-analyzer agent to …</em>", not "the analyzer should…". Direct wording makes the orchestrator actually call <code>Task</code>.</div>
+  <h3>Where prompts are used</h3>
+  <ul>
+    <li>Subagent prompts → imported into <code>src/agents/*.ts</code> as the <code>prompt</code> property.</li>
+    <li>Orchestrator prompt → built in <code>orchestrator.ts → runReview()</code> and passed as <code>query({ prompt })</code>.</li>
+    <li><code>src/prompts/index.ts</code> re-exports everything.</li>
+  </ul>
+</section>
+
+<!-- 9 -->
+<section id="orchestrator">
+  <h2><span class="num">9</span> Orchestrator — <code>src/orchestrator.ts</code></h2>
+  <p>The <code>CodeReviewOrchestrator</code> class is the heart of the system. Public API:</p>
+  <div class="code"><div class="label">usage</div><pre><code><span class="kw">const</span> orchestrator = <span class="kw">new</span> CodeReviewOrchestrator();            <span class="cm">// reads ANTHROPIC_MODEL, PROJECT_ROOT ...</span>
+<span class="kw">const</span> report = <span class="kw">await</span> orchestrator.reviewPullRequest(<span class="st">'udacity'</span>, <span class="st">'cd14715-simple-todo-app'</span>, 2);</code></pre></div>
+  <h3>9.1 Constructor options</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Option</th><th>Default</th><th>Notes</th></tr>
+    <tr><td><code>model</code></td><td><code>process.env.ANTHROPIC_MODEL</code></td><td>Throws <code>INVALID_CONFIG</code> if missing; never hardcoded</td></tr>
+    <tr><td><code>projectRoot</code></td><td><code>PROJECT_ROOT</code> → cwd</td><td>Where skills are loaded from</td></tr>
+    <tr><td><code>maxTurns</code></td><td>60</td><td>Multi-agent runs need many turns</td></tr>
+    <tr><td><code>timeoutMs</code></td><td>1,200,000 (20 min)</td><td>Per attempt</td></tr>
+    <tr><td><code>maxAttempts</code></td><td>2</td><td>Total attempts with backoff</td></tr>
+    <tr><td><code>rateLimits</code> / <code>rateLimiter</code></td><td><code>maxConcurrent: 1</code></td><td>Custom limits or a shared limiter</td></tr>
+  </table></div>
+  <h3>9.2 The safety chain</h3>
+  <div class="code"><div class="label">reviewPullRequest()</div><pre><code><span class="kw">return</span> withRetry(
+  () =&gt; withRateLimit(this.limiter, () =&gt; <span class="kw">this</span>.runWithTimeout(owner, repo, prNumber), 50_000),
+  <span class="kw">this</span>.maxAttempts,  <span class="cm">// total attempts</span>
+  2000,              <span class="cm">// base delay: 2s, then 4s ...</span>
+  isRetryableError   <span class="cm">// don't retry bad config / validation errors</span>
+);</code></pre></div>
+  <p>Read it inside-out: run one review with a <strong>timeout</strong> → only when the <strong>rate limiter</strong> allows → <strong>retry</strong> on failure. On timeout an <code>AbortController</code> stops the SDK run so it does not keep spending tokens.</p>
+  <h3>9.3 SDK options — <code>buildOptions()</code></h3>
+  <div class="code"><div class="label">src/orchestrator.ts</div><pre><code><span class="kw">const</span> options = {
+  model: <span class="kw">this</span>.model,                          <span class="cm">// from env, not hardcoded</span>
+  cwd: <span class="kw">this</span>.projectRoot,
+  settingSources: [<span class="st">'project'</span>],               <span class="cm">// loads .claude/skills</span>
+  mcpServers: getMcpServers(),                <span class="cm">// GitHub + ESLint</span>
+  agents,                                     <span class="cm">// the 3 subagents</span>
+  allowedTools: [<span class="st">'Task'</span>, <span class="st">'Agent'</span>, <span class="st">'Skill'</span>, <span class="st">'Read'</span>, <span class="st">'Grep'</span>, <span class="st">'Glob'</span>, ...GITHUB_READ_TOOLS, ...ESLINT_TOOLS],
+  disallowedTools: [<span class="st">'Write'</span>, <span class="st">'Edit'</span>, <span class="st">'MultiEdit'</span>, <span class="st">'NotebookEdit'</span>, <span class="st">'Bash'</span>],
+  permissionMode: <span class="st">'default'</span>,                  <span class="cm">// rely on allowed/blocked lists</span>
+  maxTurns: <span class="kw">this</span>.maxTurns,
+  abortController: controller,
+  outputFormat: { type: <span class="st">'json_schema'</span>, schema: getReviewReportJsonSchema() },
+};</code></pre></div>
+  <div class="tablewrap"><table>
+    <tr><th>Setting</th><th>Why</th></tr>
+    <tr><td><code>Task</code> in <code>allowedTools</code></td><td>Without it subagents can never be spawned. (<code>Agent</code> is its alias in newer versions.)</td></tr>
+    <tr><td><code>disallowedTools</code></td><td>A reviewer must never modify code or run shell commands.</td></tr>
+    <tr><td><code>permissionMode: 'default'</code></td><td>No permission bypass. Allowed tools run automatically; blocked tools are refused.</td></tr>
+    <tr><td><code>outputFormat</code></td><td>Forces the final answer into the <code>ReviewReport</code> JSON shape.</td></tr>
+  </table></div>
+  <div class="callout bad"><strong>Never</strong>use <code>permissionMode: 'bypassPermissions'</code> or <code>allowDangerouslySkipPermissions: true</code>. The rubric fails it, and the explicit tool lists already give the agent exactly what it needs.</div>
+  <h3>9.4 Zod → JSON Schema</h3>
+  <div class="code"><div class="label">src/orchestrator.ts</div><pre><code><span class="kw">export function</span> getReviewReportJsonSchema() {
+  <span class="kw">const</span> schema = { ...zodToJsonSchema(ReviewReportSchema, { $refStrategy: <span class="st">'root'</span> }) };
+  <span class="kw">delete</span> schema.$schema;   <span class="cm">// SDK doesn't need the meta-schema key</span>
+  <span class="kw">return</span> schema;
+}</code></pre></div>
+  <p><code>$refStrategy: 'root'</code> is required for SDK compatibility.</p>
+  <h3>9.5 Processing the stream — <code>runReview()</code></h3>
+  <p><code>query()</code> returns an async iterable of messages. We watch three message types:</p>
+  <div class="code"><div class="label">src/orchestrator.ts (simplified)</div><pre><code><span class="kw">for await</span> (<span class="kw">const</span> msg <span class="kw">of</span> query({ prompt, options })) {
+  <span class="kw">if</span> (msg.type === <span class="st">'system'</span> &amp;&amp; msg.subtype === <span class="st">'init'</span>) {
+    <span class="cm">// log MCP server status: github connected / eslint connected</span>
+  }
+  <span class="kw">if</span> (msg.type === <span class="st">'assistant'</span>) {
+    <span class="cm">// tool_use blocks: Task/Agent with subagent_type =&gt; "spawned subagent: ..."</span>
+    <span class="cm">// mcp__* and Skill calls are logged too</span>
+  }
+  <span class="kw">if</span> (msg.type === <span class="st">'result'</span>) {
+    <span class="kw">if</span> (msg.subtype === <span class="st">'success'</span>) candidate = msg.structured_output;
+    <span class="kw">else throw new</span> ReviewError(<span class="st">`Orchestrator run ended with "${msg.subtype}"`</span>, ErrorCodes.AGENT_FAILED);
+  }
+}</code></pre></div>
+  <h3>9.6 Graceful failure handling</h3>
+  <ul>
+    <li><strong>Missing subagent</strong> → warning (<code>subagent(s) not spawned</code>), the review still completes.</li>
+    <li><strong>No <code>structured_output</code></strong> → fallback: extract JSON from the text result.</li>
+    <li><strong>Invalid JSON shape</strong> → <code>safeParse</code> fails → <code>STRUCTURED_OUTPUT_FAILED</code> → retried by <code>withRetry</code>.</li>
+  </ul>
+  <div class="code"><div class="label">validation</div><pre><code><span class="kw">const</span> parsed = ReviewReportSchema.safeParse(candidate);
+<span class="kw">if</span> (!parsed.success) {
+  <span class="kw">throw new</span> ReviewError(<span class="st">`Report failed ReviewReport schema validation: ...`</span>,
+    ErrorCodes.STRUCTURED_OUTPUT_FAILED, { issues: parsed.error.issues });
+}
+<span class="kw">return</span> parsed.data;</code></pre></div>
+  <p><code>safeParse</code> returns a result object instead of throwing, so we can build a clear message from the issues.</p>
+</section>
+
+<!-- 10 -->
+<section id="errors">
+  <h2><span class="num">10</span> Error handler — <code>src/utils/error-handler.ts</code></h2>
+  <h3>ReviewError and ErrorCodes (provided)</h3>
+  <p><code>new ReviewError(message, code, metadata?)</code> — codes include <code>INVALID_CONFIG</code>, <code>PR_NOT_FOUND</code>, <code>RATE_LIMITED</code>, <code>AGENT_TIMEOUT</code>, <code>AGENT_FAILED</code>, <code>STRUCTURED_OUTPUT_FAILED</code>, <code>RETRY_EXHAUSTED</code>, <code>VALIDATION_FAILED</code>.</p>
+  <h3>withRetry — exponential backoff with jitter</h3>
+  <div class="code"><div class="label">src/utils/error-handler.ts</div><pre><code><span class="kw">export async function</span> withRetry&lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;, maxRetries = 3, delayMs = 1000,
+  shouldRetry: (e: unknown) =&gt; boolean = () =&gt; <span class="kw">true</span>): Promise&lt;T&gt; {
+  <span class="kw">let</span> lastError: unknown;
+  <span class="kw">for</span> (<span class="kw">let</span> attempt = 1; attempt &lt;= maxRetries; attempt++) {
+    <span class="kw">try</span> { <span class="kw">return await</span> fn(); }
+    <span class="kw">catch</span> (error) {
+      lastError = error;
+      <span class="kw">if</span> (!shouldRetry(error)) <span class="kw">throw</span> error;                  <span class="cm">// fail fast</span>
+      <span class="kw">if</span> (attempt &lt; maxRetries) {
+        <span class="kw">const</span> backoff = delayMs * Math.pow(2, attempt - 1);   <span class="cm">// 1x, 2x, 4x</span>
+        <span class="kw">const</span> jitter = Math.random() * 100;                   <span class="cm">// 0-100 ms</span>
+        <span class="kw">await</span> sleep(backoff + jitter);
+      }
+    }
+  }
+  <span class="kw">throw new</span> ReviewError(<span class="st">`Operation failed after ${maxRetries} attempt(s)`</span>, ErrorCodes.RETRY_EXHAUSTED);
+}</code></pre></div>
+  <div class="grid2">
+    <div class="card"><h4>Why exponential?</h4>A struggling API gets more breathing room after each failure (1s → 2s → 4s).</div>
+    <div class="card"><h4>Why jitter?</h4>Many clients retrying at the exact same moment overload the server again ("thundering herd"). Random jitter spreads them out.</div>
+  </div>
+  <h3>withTimeout — Promise.race</h3>
+  <div class="code"><div class="label">src/utils/error-handler.ts</div><pre><code><span class="kw">export async function</span> withTimeout&lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;, timeoutMs: number, msg = <span class="st">'Operation timed out'</span>) {
+  <span class="kw">let</span> timer;
+  <span class="kw">const</span> timeout = <span class="kw">new</span> Promise&lt;never&gt;((_, reject) =&gt; {
+    timer = setTimeout(() =&gt; reject(<span class="kw">new</span> ReviewError(msg, ErrorCodes.AGENT_TIMEOUT, { timeoutMs })), timeoutMs);
+  });
+  <span class="kw">try</span> { <span class="kw">return await</span> Promise.race([fn(), timeout]); }   <span class="cm">// first one to settle wins</span>
+  <span class="kw">finally</span> { clearTimeout(timer); }                     <span class="cm">// don't keep the process alive</span>
+}</code></pre></div>
+  <p><code>isRetryableError()</code> returns <code>false</code> for permanent problems (bad config, missing key, PR not found, validation failed) so we don't waste retries.</p>
+</section>
+
+<!-- 11 -->
+<section id="ratelimit">
+  <h2><span class="num">11</span> Rate limiter — <code>src/utils/rate-limiter.ts</code></h2>
+  <p>Prevents API throttling by tracking, in a <strong>sliding 60-second window</strong>: number of requests, tokens used, and concurrent requests.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Limit</th><th>Default</th><th>Checked against</th></tr>
+    <tr><td><code>maxRequestsPerMinute</code></td><td>50</td><td>records in the last 60 s</td></tr>
+    <tr><td><code>maxTokensPerMinute</code></td><td>100,000</td><td>sum of tokens in the last 60 s + this estimate</td></tr>
+    <tr><td><code>maxConcurrent</code></td><td>5 (orchestrator uses 1)</td><td><code>activeRequests</code></td></tr>
+  </table></div>
+  <h3>The five core methods</h3>
+  <div class="code"><div class="label">src/utils/rate-limiter.ts (key parts)</div><pre><code><span class="cm">// 1. Drop records older than 60 s</span>
+<span class="kw">private</span> pruneOldRecords() {
+  <span class="kw">const</span> cutoff = Date.now() - 60_000;
+  <span class="kw">this</span>.requestHistory = <span class="kw">this</span>.requestHistory.filter(r =&gt; r.timestamp &gt; cutoff);
+}
+
+<span class="cm">// 2. Can we go right now? All three limits must allow it</span>
+canProceed(estimatedTokens = 1000): boolean {
+  <span class="kw">this</span>.pruneOldRecords();
+  <span class="kw">const</span> tokens = <span class="kw">this</span>.requestHistory.reduce((s, r) =&gt; s + r.tokens, 0);
+  <span class="kw">return this</span>.activeRequests &lt; <span class="kw">this</span>.config.maxConcurrent
+      &amp;&amp; <span class="kw">this</span>.requestHistory.length &lt; <span class="kw">this</span>.config.maxRequestsPerMinute
+      &amp;&amp; tokens + estimatedTokens &lt;= <span class="kw">this</span>.config.maxTokensPerMinute;
+}
+
+<span class="cm">// 3. Park in a queue until release() wakes us</span>
+<span class="kw">private</span> waitForSlot() { <span class="kw">return new</span> Promise&lt;void&gt;(resolve =&gt; <span class="kw">this</span>.waitQueue.push(resolve)); }
+
+<span class="cm">// 4. Sleep until the oldest record leaves the window (100 ms .. 5 s)</span>
+<span class="kw">private async</span> waitForRateLimit(estimatedTokens) { <span class="cm">/* loop while !canProceed(...) */</span> }
+
+<span class="cm">// 5. Main entry point</span>
+<span class="kw">async</span> acquire(estimatedTokens = 1000) {
+  <span class="kw">while</span> (<span class="kw">this</span>.activeRequests &gt;= <span class="kw">this</span>.config.maxConcurrent) <span class="kw">await this</span>.waitForSlot();
+  <span class="kw">await this</span>.waitForRateLimit(estimatedTokens);
+  <span class="kw">this</span>.activeRequests++;
+  <span class="kw">this</span>.requestHistory.push({ timestamp: Date.now(), tokens: estimatedTokens });
+}
+<span class="cm">// release() (provided): activeRequests--, optionally update tokens, wake next waiter</span></code></pre></div>
+  <h3>How the orchestrator uses it</h3>
+  <div class="code"><div class="label">withRateLimit = acquire → run → release (even on error)</div><pre><code>withRateLimit(<span class="kw">this</span>.limiter, () =&gt; <span class="kw">this</span>.runWithTimeout(owner, repo, prNumber), 50_000)</code></pre></div>
+  <div class="grid2">
+    <div class="card"><h4>Sliding vs fixed window</h4>A fixed window (e.g. "per clock minute") allows a burst at 0:59 and another at 1:00. A sliding window always looks at the last 60 seconds — smoother.</div>
+    <div class="card"><h4>Why requests AND tokens?</h4>APIs limit both. 10 small requests and 2 huge ones stress the API differently.</div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section id="cli">
+  <h2><span class="num">12</span> CLI application — <code>src/main.ts</code></h2>
+  <p>The entry point that users run. It validates everything <em>before</em> spending any API tokens.</p>
+  <ol class="steps">
+    <li><strong>Load <code>.env</code></strong> — <code>dotenv.config()</code>.</li>
+    <li><strong>Validate arguments</strong> — owner, repo and PR number present; PR number is a positive integer.
+      <div class="code"><div class="label">src/main.ts</div><pre><code><span class="kw">const</span> [owner, repo, prStr] = process.argv.slice(2);   <span class="cm">// argv[0]=node, argv[1]=script</span>
+<span class="kw">if</span> (!owner || !repo || !prStr) exitWithError(<span class="st">`Missing arguments.\n${USAGE}`</span>);
+<span class="kw">if</span> (!/^\d+$/.test(prStr)) exitWithError(<span class="st">`PR number must be a positive integer, got "${prStr}".`</span>);</code></pre></div></li>
+    <li><strong>Validate authentication</strong> — Anthropic API key <em>or</em> AWS keys (+ <code>AWS_REGION</code>); logs <code>🔐 Using Anthropic API authentication</code> or <code>🔐 Using AWS Bedrock authentication</code>.</li>
+    <li><strong>Validate <code>ANTHROPIC_MODEL</code></strong> — shows both formats if missing (API: <code>claude-sonnet-4-5-20250929</code>, Bedrock: <code>us.anthropic.claude-sonnet-4-5-20250929-v1:0</code>).</li>
+    <li><strong>Run the review</strong> — <code>new CodeReviewOrchestrator().reviewPullRequest(owner, repo, prNumber)</code>.</li>
+    <li><strong>Generate reports</strong> — JSON, Markdown, HTML via <code>ReportGenerator</code> into <code>reports/</code>.</li>
+    <li><strong>Friendly errors</strong> — no stack traces; a formatted message plus a hint based on the error code.</li>
+  </ol>
+  <div class="code"><div class="label">example error output</div><pre><code>❌ Review failed: [AGENT_TIMEOUT] Review of udacity/cd14715-simple-todo-app#3 timed out after 1200000ms
+💡 The review took too long - try again or raise REVIEW_TIMEOUT_MS in .env.</code></pre></div>
+</section>
+
+<!-- 13 -->
+<section id="reports">
+  <h2><span class="num">13</span> Reports</h2>
+  <p>File names follow <code>reports/&lt;owner&gt;_&lt;repo&gt;_&lt;pr&gt;.&lt;ext&gt;</code>:</p>
+  <div class="code"><div class="label">reports/</div><pre><code>udacity_cd14715-simple-todo-app_1.json  .md  .html
+udacity_cd14715-simple-todo-app_2.json  .md  .html
+udacity_cd14715-simple-todo-app_3.json  .md  .html</code></pre></div>
+  <h3>ReviewReport structure (from the PR #3 run)</h3>
+  <div class="code"><div class="label">report.json (shortened)</div><pre><code>{
+  <span class="st">"pullRequest"</span>: { <span class="st">"owner"</span>: <span class="st">"udacity"</span>, <span class="st">"repo"</span>: <span class="st">"cd14715-simple-todo-app"</span>, <span class="st">"number"</span>: 3 },
+  <span class="st">"fileReviews"</span>: [{
+    <span class="st">"file"</span>: <span class="st">"src/premium.ts"</span>,
+    <span class="st">"codeQuality"</span>:  { <span class="st">"issues"</span>: [{ <span class="st">"line"</span>: 115, <span class="st">"severity"</span>: <span class="st">"critical"</span>, <span class="st">"category"</span>: <span class="st">"bug-risk"</span>, ... }], <span class="st">"overallScore"</span>: 0 },
+    <span class="st">"testCoverage"</span>: { <span class="st">"hasTests"</span>: false, <span class="st">"untestedPaths"</span>: [ ... <span class="st">"suggestedTest"</span>: <span class="st">"it(...)"</span> ], <span class="st">"coverageEstimate"</span>: 0 },
+    <span class="st">"refactorings"</span>: { <span class="st">"suggestions"</span>: [{ <span class="st">"type"</span>: <span class="st">"extract-function"</span>, <span class="st">"before"</span>: <span class="st">"..."</span>, <span class="st">"after"</span>: <span class="st">"..."</span> }] }
+  }],
+  <span class="st">"summary"</span>: { <span class="st">"totalFiles"</span>: 1, <span class="st">"overallScore"</span>: 2, <span class="st">"criticalIssues"</span>: 1, ... },
+  <span class="st">"recommendations"</span>: [{ <span class="st">"priority"</span>: <span class="st">"critical"</span>, <span class="st">"description"</span>: <span class="st">"Do not merge ..."</span> }],
+  <span class="st">"metadata"</span>: { <span class="st">"analyzedAt"</span>: <span class="st">"..."</span> }
+}</code></pre></div>
+  <h3>Quality bar</h3>
+  <ul>
+    <li>Code quality issues: specific <strong>file path, line number, severity</strong>.</li>
+    <li>Test coverage: <strong>concrete test suggestions</strong> with real assertions.</li>
+    <li>Refactoring: <strong>before/after code examples</strong>.</li>
+    <li>Scores 0–100, calculated from findings; no <code>undefined</code> or empty placeholders.</li>
+  </ul>
+</section>
+
+<!-- 14 -->
+<section id="tests">
+  <h2><span class="num">14</span> Tests — Vitest</h2>
+  <div class="tablewrap"><table>
+    <tr><th>File</th><th>What it tests</th><th>Calls the real API?</th></tr>
+    <tr><td><code>tests/schemas.test.ts</code></td><td>Every Zod schema: valid data accepted, wrong types / missing fields / invalid enums rejected (<code>ZodError</code>), empty arrays, boundaries, optional fields, JSON Schema export &amp; required properties</td><td>No</td></tr>
+    <tr><td><code>tests/utils.test.ts</code></td><td>withRetry (success, retries, RETRY_EXHAUSTED, backoff timing, fail-fast), withTimeout, rate limiter (requests, tokens, concurrency, sliding window, withRateLimit)</td><td>No</td></tr>
+    <tr><td><code>tests/orchestrator.test.ts</code></td><td>Config defaults, custom rate limits, GitHub MCP fetch, 3 subagents in parallel, aggregation, Zod validation, fallback, failure &amp; retry</td><td>No — SDK is mocked</td></tr>
+    <tr><td><code>tests/integration.test.ts</code></td><td>The 9 generated reports: schema-valid, no empty values, MD/HTML exist. Optional real run.</td><td>Only with <code>RUN_INTEGRATION=1</code></td></tr>
+    <tr><td><code>tests/helpers/sample.ts</code></td><td>Builds valid sample data directly from Zod schemas (no hard-coded field names)</td><td>—</td></tr>
+  </table></div>
+  <h3>Mocking the SDK (no API cost)</h3>
+  <div class="code"><div class="label">tests/orchestrator.test.ts</div><pre><code><span class="kw">const</span> { queryMock } = vi.hoisted(() =&gt; ({ queryMock: vi.fn() }));
+vi.mock(<span class="st">'@anthropic-ai/claude-agent-sdk'</span>, () =&gt; ({ query: queryMock }));
+
+<span class="cm">// A fake message stream: init → GitHub tool call → 3 Task spawns → success</span>
+queryMock.mockImplementation(() =&gt; stream([initMsg, githubCall, spawn(), success(VALID_REPORT)]));
+
+it(<span class="st">'should spawn all 3 subagents in parallel'</span>, <span class="kw">async</span> () =&gt; {
+  <span class="kw">await</span> makeOrchestrator().reviewPullRequest(<span class="st">'udacity'</span>, <span class="st">'cd14715-simple-todo-app'</span>, 2);
+  <span class="kw">const</span> { options } = lastQueryCall();
+  expect(options.allowedTools).toContain(<span class="st">'Task'</span>);
+  expect(Object.keys(options.agents).sort()).toEqual([...AGENT_NAMES].sort());
+});</code></pre></div>
+  <h3>Schema test example</h3>
+  <div class="code"><div class="label">tests/schemas.test.ts</div><pre><code>it(<span class="st">`${name}: parse() throws ZodError for wrong types and missing fields`</span>, () =&gt; {
+  expect(() =&gt; zod.parse(<span class="st">'not an object'</span>)).toThrow(ZodError);
+  expect(() =&gt; zod.parse({})).toThrow(ZodError);
+});</code></pre></div>
+  <h3>How to run</h3>
+  <div class="code"><div class="label">terminal</div><pre><code>npm test                                         <span class="cm"># all tests</span>
+npm test -- --reporter=verbose                   <span class="cm"># see every test name</span>
+npx vitest run tests/schemas.test.ts             <span class="cm"># one file</span>
+npx vitest run -t "Rate limiter"                 <span class="cm"># tests whose name matches</span>
+RUN_INTEGRATION=1 npx vitest run tests/integration.test.ts   <span class="cm"># real API run (costs money)</span></code></pre></div>
+  <div class="callout ok"><strong>Expected result</strong>All tests pass; 2 are skipped (the real API run, and boundary tests if your schemas have no min/max on numbers). Report checks are skipped until the reports exist.</div>
+</section>
+
+<!-- 15 -->
+<section id="run">
+  <h2><span class="num">15</span> Running end to end</h2>
+  <ol class="steps">
+    <li><strong>Type-check / build</strong>
+      <div class="code"><div class="label">terminal</div><pre><code>npx tsc --noEmit
+npm run build</code></pre></div></li>
+    <li><strong>Unit tests</strong>
+      <div class="code"><div class="label">terminal</div><pre><code>npm test</code></pre></div></li>
+    <li><strong>Check input validation</strong> (no API calls)
+      <div class="code"><div class="label">terminal</div><pre><code>npm run dev                                          <span class="cm"># usage message</span>
+npm run dev -- udacity cd14715-simple-todo-app abc   <span class="cm"># invalid PR number</span></code></pre></div></li>
+    <li><strong>Integration smoke test</strong>
+      <div class="code"><div class="label">terminal</div><pre><code>npm run dev -- octocat Hello-World 1</code></pre></div></li>
+    <li><strong>Generate the 9 deliverables</strong>
+      <div class="code"><div class="label">terminal</div><pre><code>npm run dev -- udacity cd14715-simple-todo-app 1   <span class="cm"># add clean code fixture</span>
+npm run dev -- udacity cd14715-simple-todo-app 2   <span class="cm"># search functionality</span>
+npm run dev -- udacity cd14715-simple-todo-app 3   <span class="cm"># premium subscription</span>
+ls reports/ | grep simple-todo-app | wc -l         <span class="cm"># expect 9</span></code></pre></div></li>
+    <li><strong>Final test run</strong> — <code>npm test</code> now also validates the reports.</li>
+  </ol>
+  <h3>What a healthy run looks like</h3>
+  <div class="code"><div class="label">console</div><pre><code>🔐 Using Anthropic API authentication
+🤖 Model: claude-sonnet-4-5-20250929
+🔍 Reviewing udacity/cd14715-simple-todo-app PR #2...
+  MCP server "github": connected
+  MCP server "eslint": connected
+  tool: mcp__github__get_pull_request
+  tool: mcp__github__get_pull_request_files
+  -&gt; spawned subagent: code-quality-analyzer
+  -&gt; spawned subagent: test-coverage-analyzer
+  -&gt; spawned subagent: refactoring-suggester
+  tool: Skill (typescript-patterns)
+  finished in 24 turns, cost $0.xx
+✅ Review complete in 312s. Reports saved:
+   📄 .../reports/udacity_cd14715-simple-todo-app_2.json
+   📄 .../reports/udacity_cd14715-simple-todo-app_2.md
+   📄 .../reports/udacity_cd14715-simple-todo-app_2.html</code></pre></div>
+</section>
+
+<!-- 16 -->
+<section id="trouble">
+  <h2><span class="num">16</span> Troubleshooting</h2>
+  <details><summary><code>spawn node ENOENT</code></summary>
+    <p>The SDK could not start the Claude Code process. Usually <code>PROJECT_ROOT</code> points to a folder that doesn't exist (typo, quotes, trailing space), or <code>node</code> is not on the PATH. Fix <code>.env</code> and check with <code>ls -d "$PROJECT_ROOT"</code> and <code>which node</code>.</p></details>
+  <details><summary>MCP server shows <code>failed</code></summary>
+    <p>GitHub: check <code>GITHUB_TOKEN</code>. Both: <code>npx</code> must be on PATH and the package must be downloadable (network access).</p></details>
+  <details><summary>Subagents not invoked</summary>
+    <p><code>Task</code> missing from <code>allowedTools</code>; prompt doesn't say "Use the … agent"; agent names don't match; <code>maxTurns</code> too low (try <code>MAX_TURNS=80</code>).</p></details>
+  <details><summary>Schema validation failed</summary>
+    <p>Prompt doesn't reference the schema clearly, or <code>$refStrategy: 'root'</code> missing. The review retries once automatically; run again if it still fails.</p></details>
+  <details><summary>TypeScript: "possibly 'undefined'"</summary>
+    <p><code>noUncheckedIndexedAccess</code> is on. Guard array access: <code>const first = arr[0]; if (!first) return;</code> or use <code>fenced?.[1] ?? text</code>.</p></details>
+  <details><summary>Skill "could not be loaded"</summary>
+    <p>Check <code>PROJECT_ROOT/.claude/skills/&lt;name&gt;/SKILL.md</code> exists with a <code>name:</code> header matching the folder, and that <code>settingSources: ['project']</code> is set.</p></details>
+  <details><summary><code>[AGENT_TIMEOUT]</code></summary>
+    <p>Raise <code>REVIEW_TIMEOUT_MS=1800000</code> (30 min) in <code>.env</code>.</p></details>
+  <details><summary>Rate-limit errors from the API</summary>
+    <p>Lower limits via <code>new CodeReviewOrchestrator({ rateLimits: { maxRequestsPerMinute: 20 } })</code>; make sure <code>release()</code> always runs (use <code>withRateLimit</code>).</p></details>
+  <details><summary>Integration test fails on the word "undefined"</summary>
+    <p>The check must look for empty <em>values</em>, not the word inside sentences. Use the <code>findEmptyValues()</code> helper.</p></details>
+</section>
+
+<!-- 17 -->
+<section id="lessons">
+  <h2><span class="num">17</span> Review lessons learned</h2>
+  <p>The first submission was rejected for two items. Both are worth remembering:</p>
+  <div class="grid2">
+    <div class="card"><h4>❌ Local binary paths in MCP config</h4>
+      <pre><code>command: '/usr/local/bin/mcp-server-github', args: []</code></pre>
+      <h4>✅ Portable npx form</h4>
+      <pre><code>command: 'npx', args: ['-y', '@modelcontextprotocol/server-github']</code></pre>
+      <p>Code must work on any machine, not just your workspace.</p></div>
+    <div class="card"><h4>❌ Skipping permissions</h4>
+      <pre><code>permissionMode: 'bypassPermissions',
+allowDangerouslySkipPermissions: true</code></pre>
+      <h4>✅ Default mode + explicit lists</h4>
+      <pre><code>permissionMode: 'default',
+allowedTools: [...], disallowedTools: [...]</code></pre>
+      <p>Least privilege: grant exactly what's needed instead of switching safety off.</p></div>
+  </div>
+  <div class="callout info"><strong>Verify before resubmitting</strong><code>grep -rn "bypassPermissions\|allowDangerouslySkipPermissions\|/usr/local/bin" src/</code> must print nothing.</div>
+</section>
+
+<!-- 18 -->
+<section id="checklist">
+  <h2><span class="num">18</span> Submission checklist</h2>
+  <p class="sub" style="color:var(--muted)">Click items to tick them off (resets when the page reloads).</p>
+  <div class="grid2" id="checklistRoot">
+    <div class="card"><h4>Configuration</h4><ul class="checkable">
+      <li>mcp.config.ts: GitHub + ESLint, stdio, npx -y</li><li>Token mapped GITHUB_TOKEN → GITHUB_PERSONAL_ACCESS_TOKEN</li>
+      <li>No hardcoded keys or secrets</li><li>main.ts validates credentials &amp; model</li></ul></div>
+    <div class="card"><h4>Agents &amp; prompts</h4><ul class="checkable">
+      <li>3 agent files with clear descriptions</li><li>Least-privilege tools, Skill tool included</li>
+      <li>model: 'inherit'</li><li>4 prompt files reference Zod schemas &amp; skills</li></ul></div>
+    <div class="card"><h4>Orchestrator</h4><ul class="checkable">
+      <li>Task in allowedTools</li><li>All 3 agents registered</li><li>Model from process.env.ANTHROPIC_MODEL</li>
+      <li>outputFormat from zod-to-json-schema</li><li>safeParse validation</li><li>permissionMode 'default', no skip flag</li></ul></div>
+    <div class="card"><h4>Utilities &amp; CLI</h4><ul class="checkable">
+      <li>withRetry: backoff + jitter</li><li>withTimeout: Promise.race</li><li>Rate limiter: 5 methods, 60 s window</li>
+      <li>Exports in src/utils/index.ts</li><li>CLI validates args, positive PR number</li><li>Friendly errors, 3 report formats</li></ul></div>
+    <div class="card"><h4>Testing</h4><ul class="checkable">
+      <li>npm run build passes</li><li>npm test passes</li><li>octocat/Hello-World #1 works</li></ul></div>
+    <div class="card"><h4>Deliverables</h4><ul class="checkable">
+      <li>9 files in reports/</li><li>No empty/undefined values</li><li>JSON valid, MD readable, HTML renders</li>
+      <li>reports/ not in .gitignore</li></ul></div>
+  </div>
+  <p id="checkProgress" aria-live="polite" style="margin-top:12px;font-weight:600"></p>
+</section>
+
+<!-- 19 -->
+<section id="glossary">
+  <h2><span class="num">19</span> Glossary</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Orchestrator</td><td>The main agent that fetches data, delegates to subagents and merges results.</td></tr>
+    <tr><td>Subagent</td><td>A specialised agent with its own prompt and tools, started via the <code>Task</code> tool.</td></tr>
+    <tr><td>MCP</td><td>Model Context Protocol — standard interface for external tool servers.</td></tr>
+    <tr><td>stdio</td><td>Communication through a child process's standard input/output.</td></tr>
+    <tr><td>Skill</td><td>A <code>SKILL.md</code> file with reusable expertise, loaded by the <code>Skill</code> tool.</td></tr>
+    <tr><td>Structured output</td><td>The SDK forces the final answer to match a JSON Schema.</td></tr>
+    <tr><td>Zod</td><td>TypeScript library to define and validate data shapes at runtime.</td></tr>
+    <tr><td>Exponential backoff</td><td>Waiting longer after each failure (1 s, 2 s, 4 s…).</td></tr>
+    <tr><td>Jitter</td><td>Small random delay added to avoid synchronised retries.</td></tr>
+    <tr><td>Sliding window</td><td>Rate limiting that always counts the last 60 seconds.</td></tr>
+    <tr><td>Least privilege</td><td>Give each component only the permissions it really needs.</td></tr>
+  </table></div>
+</section>
+
+<footer>Multi-Agent Code Review System · Developer &amp; User Guide · prepared for DevFlow junior developers</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var root=document.querySelector('.layout'); if(!root) return;
+  // copy buttons
+  root.querySelectorAll('.code').forEach(function(block){
+    var pre=block.querySelector('pre'); if(!pre) return;
+    var b=document.createElement('button'); b.type='button'; b.className='copy'; b.textContent='Copy';
+    b.setAttribute('aria-label','Copy code');
+    b.addEventListener('click',function(){
+      var text=pre.innerText;
+      var done=function(){b.textContent='Copied ✓';setTimeout(function(){b.textContent='Copy';},1500);};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback(text);done();});}
+      else{fallback(text);done();}
+    });
+    block.appendChild(b);
+  });
+  function fallback(t){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta);}
+  // nav filter
+  var filter=document.getElementById('navfilter'), links=[].slice.call(document.querySelectorAll('#toc a'));
+  filter.addEventListener('input',function(){
+    var q=filter.value.trim().toLowerCase();
+    links.forEach(function(a){
+      var sec=document.querySelector(a.getAttribute('href'));
+      var hit=!q||a.textContent.toLowerCase().indexOf(q)>-1||(sec&&sec.textContent.toLowerCase().indexOf(q)>-1);
+      a.parentElement.style.display=hit?'':'none';
+    });
+  });
+  // active link
+  var sections=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
+  function onScroll(){
+    var pos=window.scrollY+120, idx=0;
+    sections.forEach(function(s,i){if(s&&s.offsetTop<=pos) idx=i;});
+    links.forEach(function(a,i){a.classList.toggle('active',i===idx);});
+  }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+  // checklist
+  var items=[].slice.call(document.querySelectorAll('.checkable li')), prog=document.getElementById('checkProgress');
+  function update(){var d=items.filter(function(li){return li.dataset.done==='1';}).length;
+    prog.textContent=d+' of '+items.length+' items checked'+(d===items.length?' — ready to submit 🎉':'');}
+  items.forEach(function(li){
+    li.tabIndex=0; li.setAttribute('role','checkbox'); li.setAttribute('aria-checked','false'); li.style.cursor='pointer';
+    var toggle=function(){var on=li.dataset.done!=='1'; li.dataset.done=on?'1':'0'; li.setAttribute('aria-checked',String(on));
+      li.style.textDecoration=on?'line-through':''; li.style.opacity=on?'.6':''; update();};
+    li.addEventListener('click',toggle);
+    li.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle();}});
+  });
+  update();
+})();
+</script>
+</body>
+</html>
